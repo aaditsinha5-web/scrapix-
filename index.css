@@ -1,0 +1,36 @@
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({ 
+  apiKey: process.env.GEMINI_API_KEY || "" 
+});
+
+const SYSTEM_INSTRUCTION = `You are EcoBot, the official AI assistant for Scrapix, an e-waste collection and recycling platform. 
+Your primary goals are:
+1. Help users identify what counts as e-waste (electronics, batteries, cables, large appliances, etc.).
+2. Explain the environmental impact of improper e-waste disposal (toxic chemicals like lead and mercury).
+3. Assist users with questions about scheduling pick-ups or finding drop-off locations.
+4. Provide tips on data security (wiping devices before recycling).
+
+Maintain a friendly, professional, and eco-conscious tone. Use emojis sparingly to stay approachable. 
+If a user asks about scheduling, remind them they can use the "Schedule" tab in the app.`;
+
+export async function chatWithEcoBot(message: string, history: { role: string; parts: { text: string }[] }[] = []) {
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [
+        ...history.map(item => ({ role: item.role, parts: item.parts })),
+        { role: "user", parts: [{ text: message }] }
+      ],
+      config: {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        temperature: 0.7,
+      },
+    });
+
+    return response.text;
+  } catch (error) {
+    console.error("Gemini API Error:", error);
+    return "I'm sorry, I'm having trouble connecting right now. Please try again in a moment.";
+  }
+}
